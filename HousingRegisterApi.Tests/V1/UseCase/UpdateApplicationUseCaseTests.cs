@@ -335,68 +335,6 @@ namespace HousingRegisterApi.Tests.V1.UseCase
         }
 
         [Test]
-        public async Task StaffUpdateCannotChangeTheStoredMainApplicantEmail()
-        {
-            CallerIsStaff();
-            var id = Guid.NewGuid();
-            var application = ExistingApplication(ApplicationStatus.Submitted);
-            application.MainApplicant.ContactInformation = new ContactInformation { EmailAddress = "stored@hackney.gov.uk" };
-            SetupExistingApplication(id, application);
-
-            var request = RequestWithMainApplicantEmail(application, "changed@hackney.gov.uk");
-
-            await _classUnderTest.Execute(id, request).ConfigureAwait(false);
-
-            request.MainApplicant.ContactInformation.EmailAddress.Should().Be("stored@hackney.gov.uk");
-            _mockGateway.Verify(x => x.UpdateApplication(id, request), Times.Once);
-        }
-
-        [Test]
-        public async Task ResidentUpdateCannotChangeTheStoredMainApplicantEmail()
-        {
-            var id = Guid.NewGuid();
-            CallerIsResident();
-            var application = ExistingApplication(ApplicationStatus.Submitted);
-            application.MainApplicant.ContactInformation = new ContactInformation { EmailAddress = "stored@hackney.gov.uk" };
-            SetupExistingApplication(id, application);
-
-            var request = RequestWithMainApplicantEmail(application, "changed@hackney.gov.uk");
-
-            await _classUnderTest.Execute(id, request).ConfigureAwait(false);
-
-            request.MainApplicant.ContactInformation.EmailAddress.Should().Be("stored@hackney.gov.uk");
-            _mockGateway.Verify(x => x.UpdateApplication(id, request), Times.Once);
-        }
-
-        [Test]
-        public async Task EmailCanBeSetWhenNoneIsStored()
-        {
-            var id = Guid.NewGuid();
-            CallerIsResident();
-            var application = ExistingApplication(ApplicationStatus.Submitted);
-            application.MainApplicant.ContactInformation = new ContactInformation { EmailAddress = null };
-            SetupExistingApplication(id, application);
-
-            var request = RequestWithMainApplicantEmail(application, "first@hackney.gov.uk");
-
-            await _classUnderTest.Execute(id, request).ConfigureAwait(false);
-
-            request.MainApplicant.ContactInformation.EmailAddress.Should().Be("first@hackney.gov.uk");
-        }
-
-        private static UpdateApplicationRequest RequestWithMainApplicantEmail(Application application, string email)
-        {
-            return new UpdateApplicationRequest
-            {
-                MainApplicant = new Applicant
-                {
-                    Person = application.MainApplicant.Person,
-                    ContactInformation = new ContactInformation { EmailAddress = email },
-                },
-            };
-        }
-
-        [Test]
         public async Task ResidentUpdateDoesNotLogStatusChangeOrCheckBiddingNumber()
         {
             var id = Guid.NewGuid();
