@@ -38,6 +38,10 @@ namespace HousingRegisterApi.V1.UseCase
 
             var origApplication = _gateway.GetApplicationById(id);
 
+            // The main applicant's email is the key they sign in with, so it is fixed once the
+            // application exists. Applies to residents and staff alike. Modifies request in place.
+            ApplyEmailLock(request, origApplication);
+
             bool biddingNumberChanged = request?.Assessment != null
                 && origApplication?.Assessment?.BiddingNumber != request.Assessment.BiddingNumber;
 
@@ -104,6 +108,22 @@ namespace HousingRegisterApi.V1.UseCase
             }
 
             return application.ToResponse();
+        }
+
+        /// <summary>
+        /// Keeps the stored main applicant email. Only applies when an email is already stored;
+        /// a blank stored email is left alone so it can still be filled in.
+        /// </summary>
+        private static void ApplyEmailLock(UpdateApplicationRequest request, Application origApplication)
+        {
+            var storedEmail = origApplication?.MainApplicant?.ContactInformation?.EmailAddress;
+            if (request?.MainApplicant == null || string.IsNullOrWhiteSpace(storedEmail))
+            {
+                return;
+            }
+
+            request.MainApplicant.ContactInformation ??= new ContactInformation();
+            request.MainApplicant.ContactInformation.EmailAddress = storedEmail;
         }
 
         private static void ValidateDates(UpdateApplicationRequest request)

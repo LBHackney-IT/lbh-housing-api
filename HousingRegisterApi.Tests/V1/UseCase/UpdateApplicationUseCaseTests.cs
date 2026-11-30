@@ -259,5 +259,66 @@ namespace HousingRegisterApi.Tests.V1.UseCase
             _mockGateway.Verify(x => x.GetLastIssuedBiddingNumber(), Times.Never);
             _mockGateway.Verify(x => x.IssueNextBiddingNumber(), Times.Never);
         }
+
+        [Test]
+        public async Task UpdateCannotChangeTheStoredMainApplicantEmail()
+        {
+            var id = Guid.NewGuid();
+            var application = ExistingApplicationWithEmail("stored@hackney.gov.uk");
+            SetupExistingApplication(id, application);
+
+            var request = RequestWithMainApplicantEmail(application, "changed@hackney.gov.uk");
+
+            await _classUnderTest.Execute(id, request).ConfigureAwait(false);
+
+            request.MainApplicant.ContactInformation.EmailAddress.Should().Be("stored@hackney.gov.uk");
+            _mockGateway.Verify(x => x.UpdateApplication(id, request), Times.Once);
+        }
+
+        [Test]
+        public async Task EmailCanBeSetWhenNoneIsStored()
+        {
+            var id = Guid.NewGuid();
+            var application = ExistingApplicationWithEmail(null);
+            SetupExistingApplication(id, application);
+
+            var request = RequestWithMainApplicantEmail(application, "first@hackney.gov.uk");
+
+            await _classUnderTest.Execute(id, request).ConfigureAwait(false);
+
+            request.MainApplicant.ContactInformation.EmailAddress.Should().Be("first@hackney.gov.uk");
+        }
+
+        private Application ExistingApplicationWithEmail(string email)
+        {
+            var application = _fixture.Create<Application>();
+            application.FixDates();
+            application.Assessment.BiddingNumber = "1234567";
+            application.Assessment.GenerateBiddingNumber = false;
+            application.MainApplicant.ContactInformation = new ContactInformation { EmailAddress = email };
+            return application;
+        }
+
+        private void SetupExistingApplication(Guid id, Application application)
+        {
+            _mockGateway
+                .Setup(x => x.GetApplicationById(id))
+                .Returns(application);
+            _mockGateway
+                .Setup(x => x.UpdateApplication(id, It.IsAny<UpdateApplicationRequest>()))
+                .Returns(application);
+        }
+
+        private static UpdateApplicationRequest RequestWithMainApplicantEmail(Application application, string email)
+        {
+            return new UpdateApplicationRequest
+            {
+                MainApplicant = new Applicant
+                {
+                    Person = application.MainApplicant.Person,
+                    ContactInformation = new ContactInformation { EmailAddress = email },
+                },
+            };
+        }
     }
 }
