@@ -1,5 +1,3 @@
-using Hackney.Core.Http;
-using Hackney.Core.JWT;
 using HousingRegisterApi.V1.Boundary.Request;
 using HousingRegisterApi.V1.Boundary.Response;
 using HousingRegisterApi.V1.Boundary.Response.Exceptions;
@@ -9,7 +7,6 @@ using HousingRegisterApi.V1.Gateways;
 using HousingRegisterApi.V1.Gateways.Interfaces;
 using HousingRegisterApi.V1.Infrastructure;
 using HousingRegisterApi.V1.UseCase.Interfaces;
-using Microsoft.AspNetCore.Http;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,27 +20,18 @@ namespace HousingRegisterApi.V1.UseCase
         private readonly IApplicationApiGateway _gateway;
         private readonly IActivityGateway _activityGateway;
         private readonly ISearchGateway _search;
-        private readonly IHttpContextAccessor _contextAccessor;
-        private readonly IHttpContextWrapper _contextWrapper;
-        private readonly ITokenFactory _tokenFactory;
-        private readonly ApiOptions _apiOptions;
+        private readonly ICallerContext _caller;
 
         public UpdateApplicationUseCase(
             IApplicationApiGateway gateway,
             IActivityGateway applicationHistory,
             ISearchGateway search,
-            IHttpContextAccessor contextAccessor,
-            IHttpContextWrapper contextWrapper,
-            ITokenFactory tokenFactory,
-            ApiOptions apiOptions)
+            ICallerContext caller)
         {
             _gateway = gateway;
             _activityGateway = applicationHistory;
             _search = search;
-            _contextAccessor = contextAccessor;
-            _contextWrapper = contextWrapper;
-            _tokenFactory = tokenFactory;
-            _apiOptions = apiOptions;
+            _caller = caller;
         }
 
         public async Task<ApplicationResponse> Execute(Guid id, UpdateApplicationRequest request)
@@ -53,12 +41,12 @@ namespace HousingRegisterApi.V1.UseCase
 
             var origApplication = _gateway.GetApplicationById(id);
 
-            // Residents reach this API without a staff token. They may only change the
-            // household details they entered. Status, assessment, assignment, sensitivity and
-            // medical needs are owned by staff and the system, so the request is merged onto the
-            // stored application rather than let a stale copy held in the resident's browser
-            // overwrite staff changes.
-            if (!IsStaffCaller())
+            // A resident may only change the household details they entered. Status, assessment,
+            // assignment, sensitivity and medical needs are owned by staff and the system, so the
+            // request is merged onto the stored application rather than let a stale copy held in
+            // the resident's browser overwrite staff changes.
+            // Who may call this route at all is decided by its access rule, not here.
+            if (!_caller.IsStaffWrite)
             {
                 ResidentUpdateRestrictions.Apply(request, origApplication);
             }
@@ -133,15 +121,6 @@ namespace HousingRegisterApi.V1.UseCase
             }
 
             return application.ToResponse();
-        }
-
-        private bool IsStaffCaller()
-        {
-            return StaffAuthValidator.IsStaffWithWriteAccess(
-                _contextAccessor.HttpContext,
-                _contextWrapper,
-                _tokenFactory,
-                _apiOptions);
         }
 
         /// <summary>

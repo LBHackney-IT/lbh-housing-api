@@ -3,6 +3,7 @@ using HousingRegisterApi.V1.Boundary.Response;
 using HousingRegisterApi.V1.Boundary.Response.Exceptions;
 using HousingRegisterApi.V1.UseCase;
 using HousingRegisterApi.V1.UseCase.Interfaces;
+using HousingRegisterApi.V1.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
@@ -34,6 +35,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// <response code="400">Invalid email address</response>
         /// <response code="404">Application not found</response>
         /// <response code="500">Internal server error</response>
+        [PublicRoute]
         [ProducesResponseType(typeof(ApplicationResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -64,6 +66,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// <response code="400">Invalid email address</response>
         /// <response code="404">Application not found</response>
         /// <response code="500">Internal server error</response>
+        [PublicRoute]
         [ProducesResponseType(typeof(ApplicationResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]

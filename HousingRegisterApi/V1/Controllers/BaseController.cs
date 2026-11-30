@@ -15,6 +15,7 @@ namespace HousingRegisterApi.V1.Controllers
             ConfigureJsonSerializer();
         }
 
+        [NonAction]
         public string GetCorrelationId()
         {
             StringValues correlationId;

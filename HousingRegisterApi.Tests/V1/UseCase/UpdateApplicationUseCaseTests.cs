@@ -1,7 +1,5 @@
 using AutoFixture;
 using FluentAssertions;
-using Hackney.Core.Http;
-using Hackney.Core.JWT;
 using HousingRegisterApi.V1;
 using HousingRegisterApi.V1.Boundary.Request;
 using HousingRegisterApi.V1.Boundary.Response;
@@ -12,10 +10,10 @@ using HousingRegisterApi.V1.Gateways;
 using HousingRegisterApi.V1.Gateways.Interfaces;
 using HousingRegisterApi.V1.Infrastructure;
 using HousingRegisterApi.V1.UseCase;
-using Microsoft.AspNetCore.Http;
 using Moq;
 using NUnit.Framework;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace HousingRegisterApi.Tests.V1.UseCase
@@ -25,10 +23,7 @@ namespace HousingRegisterApi.Tests.V1.UseCase
         private Mock<IApplicationApiGateway> _mockGateway;
         private Mock<IActivityGateway> _mockActivityGateway;
         private Mock<ISearchGateway> _mockASearchGateway;
-        private Mock<IHttpContextAccessor> _mockContextAccessor;
-        private Mock<IHttpContextWrapper> _mockContextWrapper;
-        private Mock<ITokenFactory> _mockTokenFactory;
-        private ApiOptions _apiOptions;
+        private Mock<ICallerContext> _mockCaller;
         private UpdateApplicationUseCase _classUnderTest;
         private Fixture _fixture;
 
@@ -38,49 +33,28 @@ namespace HousingRegisterApi.Tests.V1.UseCase
             _mockGateway = new Mock<IApplicationApiGateway>();
             _mockActivityGateway = new Mock<IActivityGateway>();
             _mockASearchGateway = new Mock<ISearchGateway>();
-            _mockContextAccessor = new Mock<IHttpContextAccessor>();
-            _mockContextWrapper = new Mock<IHttpContextWrapper>();
-            _mockTokenFactory = new Mock<ITokenFactory>();
-            _apiOptions = new ApiOptions
-            {
-                AuthorisedOfficerGroup = "officer-group",
-                AuthorisedReadOnlyGroup = "read-only-group",
-            };
+            _mockCaller = new Mock<ICallerContext>();
             _classUnderTest = new UpdateApplicationUseCase(
                 _mockGateway.Object,
                 _mockActivityGateway.Object,
                 _mockASearchGateway.Object,
-                _mockContextAccessor.Object,
-                _mockContextWrapper.Object,
-                _mockTokenFactory.Object,
-                _apiOptions);
+                _mockCaller.Object);
             _fixture = new Fixture();
 
-            var httpContext = new DefaultHttpContext();
-            _mockContextAccessor
-                .Setup(x => x.HttpContext)
-                .Returns(httpContext);
-            _mockContextWrapper
-                .Setup(x => x.GetContextRequestHeaders(httpContext))
-                .Returns(httpContext.Request.Headers);
-
             // Existing tests exercise the staff path, so the caller is staff unless a test says otherwise
-            CallerIsStaff("officer-group");
+            CallerIsStaff();
         }
 
-        private void CallerIsStaff(params string[] groups)
+        // Who may call the route is decided by its access rule (see RouteAccessFilter), so by the time
+        // this use case runs the caller is allowed. The use case only varies what a resident may change.
+        private void CallerIsStaff()
         {
-            _mockTokenFactory
-                .Setup(x => x.Create(It.IsAny<IHeaderDictionary>(), It.IsAny<string>()))
-                .Returns(new Token { Groups = groups });
+            _mockCaller.SetupGet(x => x.IsStaffWrite).Returns(true);
         }
 
-        // Residents reach the API with no Authorization header, so there is no token to parse
         private void CallerIsResident()
         {
-            _mockTokenFactory
-                .Setup(x => x.Create(It.IsAny<IHeaderDictionary>(), It.IsAny<string>()))
-                .Returns((Token) null);
+            _mockCaller.SetupGet(x => x.IsStaffWrite).Returns(false);
         }
 
         private Application ExistingApplication(string status)
@@ -334,8 +308,8 @@ namespace HousingRegisterApi.Tests.V1.UseCase
         {
             // A resident's browser can hold a stale copy of the whole application, including the
             // status and assessment an officer set earlier. None of that may be written back.
-            CallerIsResident();
             var id = Guid.NewGuid();
+            CallerIsResident();
             var application = ExistingApplication(ApplicationStatus.Submitted);
             SetupExistingApplication(id, application);
 
@@ -363,7 +337,7 @@ namespace HousingRegisterApi.Tests.V1.UseCase
         [Test]
         public async Task StaffUpdateCannotChangeTheStoredMainApplicantEmail()
         {
-            CallerIsStaff("officer-group");
+            CallerIsStaff();
             var id = Guid.NewGuid();
             var application = ExistingApplication(ApplicationStatus.Submitted);
             application.MainApplicant.ContactInformation = new ContactInformation { EmailAddress = "stored@hackney.gov.uk" };
@@ -380,8 +354,8 @@ namespace HousingRegisterApi.Tests.V1.UseCase
         [Test]
         public async Task ResidentUpdateCannotChangeTheStoredMainApplicantEmail()
         {
-            CallerIsResident();
             var id = Guid.NewGuid();
+            CallerIsResident();
             var application = ExistingApplication(ApplicationStatus.Submitted);
             application.MainApplicant.ContactInformation = new ContactInformation { EmailAddress = "stored@hackney.gov.uk" };
             SetupExistingApplication(id, application);
@@ -397,8 +371,8 @@ namespace HousingRegisterApi.Tests.V1.UseCase
         [Test]
         public async Task EmailCanBeSetWhenNoneIsStored()
         {
-            CallerIsResident();
             var id = Guid.NewGuid();
+            CallerIsResident();
             var application = ExistingApplication(ApplicationStatus.Submitted);
             application.MainApplicant.ContactInformation = new ContactInformation { EmailAddress = null };
             SetupExistingApplication(id, application);
@@ -425,8 +399,8 @@ namespace HousingRegisterApi.Tests.V1.UseCase
         [Test]
         public async Task ResidentUpdateDoesNotLogStatusChangeOrCheckBiddingNumber()
         {
-            CallerIsResident();
             var id = Guid.NewGuid();
+            CallerIsResident();
             var application = ExistingApplication(ApplicationStatus.Submitted);
             SetupExistingApplication(id, application);
 
@@ -449,8 +423,8 @@ namespace HousingRegisterApi.Tests.V1.UseCase
         [TestCase(ApplicationStatus.ManualDraft)]
         public async Task ResidentCanDisqualifyADraftApplication(string storedStatus)
         {
-            CallerIsResident();
             var id = Guid.NewGuid();
+            CallerIsResident();
             var application = ExistingApplication(storedStatus);
             SetupExistingApplication(id, application);
 
@@ -472,8 +446,8 @@ namespace HousingRegisterApi.Tests.V1.UseCase
         [TestCase(ApplicationStatus.Disqualified)]
         public async Task ResidentCannotDisqualifyOnceTheApplicationIsPastDraft(string storedStatus)
         {
-            CallerIsResident();
             var id = Guid.NewGuid();
+            CallerIsResident();
             var application = ExistingApplication(storedStatus);
             SetupExistingApplication(id, application);
 
@@ -490,8 +464,8 @@ namespace HousingRegisterApi.Tests.V1.UseCase
         [TestCase(ApplicationStatus.New)]
         public async Task ResidentCannotSetAnyOtherStatus(string requestedStatus)
         {
-            CallerIsResident();
             var id = Guid.NewGuid();
+            CallerIsResident();
             var application = ExistingApplication(ApplicationStatus.New);
             SetupExistingApplication(id, application);
 
@@ -503,46 +477,9 @@ namespace HousingRegisterApi.Tests.V1.UseCase
         }
 
         [Test]
-        public async Task ReadOnlyStaffAreTreatedAsResidents()
-        {
-            CallerIsStaff("read-only-group");
-            var id = Guid.NewGuid();
-            var application = ExistingApplication(ApplicationStatus.Submitted);
-            SetupExistingApplication(id, application);
-
-            var request = new UpdateApplicationRequest
-            {
-                Status = ApplicationStatus.Active,
-                AssignedTo = "someone@hackney.gov.uk",
-            };
-
-            await _classUnderTest.Execute(id, request).ConfigureAwait(false);
-
-            request.Status.Should().BeNull();
-            request.AssignedTo.Should().BeNull();
-        }
-
-        [Test]
-        public async Task UnparseableTokenIsTreatedAsResident()
-        {
-            _mockTokenFactory
-                .Setup(x => x.Create(It.IsAny<IHeaderDictionary>(), It.IsAny<string>()))
-                .Throws(new ArgumentException("bad token"));
-            var id = Guid.NewGuid();
-            var application = ExistingApplication(ApplicationStatus.Submitted);
-            SetupExistingApplication(id, application);
-
-            var request = new UpdateApplicationRequest { Status = ApplicationStatus.Active };
-
-            await _classUnderTest.Execute(id, request).ConfigureAwait(false);
-
-            request.Status.Should().BeNull();
-        }
-
-        [Test]
         public async Task StaffUpdateKeepsStatusAssessmentAssignmentAndSensitivity()
         {
-            CallerIsStaff("officer-group");
+            CallerIsStaff();
             var id = Guid.NewGuid();
             var application = ExistingApplication(ApplicationStatus.Submitted);
             SetupExistingApplication(id, application);

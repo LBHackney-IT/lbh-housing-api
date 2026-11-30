@@ -47,6 +47,12 @@ namespace HousingRegisterApi.V1
             }.Where(group => !string.IsNullOrWhiteSpace(group));
         }
 
+        public IEnumerable<string> GetAllStaffGroups()
+        {
+            return GetStaffGroupsAllowedToCreateApplications()
+                .Concat(new[] { AuthorisedReadOnlyGroup }.Where(group => !string.IsNullOrWhiteSpace(group)));
+        }
+
         public static ApiOptions FromEnv()
         {
             var evidenceApiUrl = Environment.GetEnvironmentVariable("EVIDENCE_API_URL");
