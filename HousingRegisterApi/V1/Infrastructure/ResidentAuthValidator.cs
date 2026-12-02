@@ -35,7 +35,13 @@ namespace HousingRegisterApi.V1.Infrastructure
                 return false;
             }
 
-            var token = values.FirstOrDefault();
+
+            if (values.Count != 1)
+            {
+                return false;
+            }
+
+            var token = values[0];
             if (string.IsNullOrWhiteSpace(token))
             {
                 return false;

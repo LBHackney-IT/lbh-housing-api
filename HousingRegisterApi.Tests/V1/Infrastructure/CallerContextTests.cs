@@ -165,6 +165,18 @@ namespace HousingRegisterApi.Tests.V1.Infrastructure
         }
 
         [Test]
+        public void MultipleResidentTokenHeadersAreNotTheResident()
+        {
+            var id = Guid.NewGuid();
+            NoStaffToken();
+            ResidentTokenFor(id);
+            _httpContext.Request.Headers[ResidentAuthValidator.ResidentTokenHeader] =
+                new Microsoft.Extensions.Primitives.StringValues(new[] { ResidentToken, "another-token" });
+
+            _classUnderTest.IsResidentFor(id).Should().BeFalse();
+        }
+
+        [Test]
         public void NoResidentTokenIsNotTheResident()
         {
             NoStaffToken();
