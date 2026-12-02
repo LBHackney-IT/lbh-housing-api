@@ -20,15 +20,18 @@ namespace HousingRegisterApi.V1.UseCase
         private readonly IApplicationApiGateway _gateway;
         private readonly IActivityGateway _activityGateway;
         private readonly ISearchGateway _search;
+        private readonly ICallerContext _caller;
 
         public UpdateApplicationUseCase(
             IApplicationApiGateway gateway,
             IActivityGateway applicationHistory,
-            ISearchGateway search)
+            ISearchGateway search,
+            ICallerContext caller)
         {
             _gateway = gateway;
             _activityGateway = applicationHistory;
             _search = search;
+            _caller = caller;
         }
 
         public async Task<ApplicationResponse> Execute(Guid id, UpdateApplicationRequest request)
@@ -37,6 +40,16 @@ namespace HousingRegisterApi.V1.UseCase
             ValidateDates(request);
 
             var origApplication = _gateway.GetApplicationById(id);
+
+            // A resident may only change the household details they entered. Status, assessment,
+            // assignment, sensitivity and medical needs are owned by staff and the system, so the
+            // request is merged onto the stored application rather than let a stale copy held in
+            // the resident's browser overwrite staff changes.
+            // Who may call this route at all is decided by its access rule, not here.
+            if (!_caller.IsStaffWrite)
+            {
+                ResidentUpdateRestrictions.Apply(request, origApplication);
+            }
 
             bool biddingNumberChanged = request?.Assessment != null
                 && origApplication?.Assessment?.BiddingNumber != request.Assessment.BiddingNumber;

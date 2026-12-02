@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using HousingRegisterApi.V1.UseCase;
+using HousingRegisterApi.V1.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HousingRegisterApi.V1.Controllers
@@ -9,6 +10,7 @@ namespace HousingRegisterApi.V1.Controllers
     [Produces("application/json")]
     public class HealthCheckController : BaseController
     {
+        [PublicRoute]
         [HttpGet]
         [Route("ping")]
         [ProducesResponseType(typeof(Dictionary<string, bool>), 200)]
@@ -19,6 +21,7 @@ namespace HousingRegisterApi.V1.Controllers
             return Ok(result);
         }
 
+        [PublicRoute]
         [HttpGet]
         [Route("error")]
         public void ThrowError()

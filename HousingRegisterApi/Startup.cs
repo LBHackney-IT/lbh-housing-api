@@ -54,6 +54,8 @@ namespace HousingRegisterApi
         public void ConfigureServices(IServiceCollection services)
         {
             services.AddMvc();
+            // Every route must state who may call it (see RouteAccessFilter); a route that does not is refused.
+            services.AddRouteAccess();
             services.AddApiVersioning(o =>
             {
                 o.DefaultApiVersion = new ApiVersion(1, 0);

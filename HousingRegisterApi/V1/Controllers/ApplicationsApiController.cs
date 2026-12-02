@@ -2,6 +2,7 @@ using HousingRegisterApi.V1.Boundary.Request;
 using HousingRegisterApi.V1.Boundary.Response;
 using HousingRegisterApi.V1.Boundary.Response.Exceptions;
 using HousingRegisterApi.V1.UseCase.Interfaces;
+using HousingRegisterApi.V1.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
@@ -78,6 +79,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// <response code="400">Invalid Query Parameter.</response>
         /// <response code="404">No records found for the specified query</response>
         /// <response code="500">Something went wrong</response>
+        [AllowCallers(Callers.AnyStaff)]
         [ProducesResponseType(typeof(ApplicationSearchPagedResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -96,6 +98,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// <response code="400">Invalid Query Parameter.</response>
         /// <response code="404">No records found for the specified query</response>
         /// <response code="500">Something went wrong</response>
+        [AllowCallers(Callers.AnyStaff)]
         [ProducesResponseType(typeof(ApplicationSearchPagedResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -116,6 +119,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// <response code="400">Invalid Query Parameter.</response>
         /// <response code="404">No records found for the specified query</response>
         /// <response code="500">Something went wrong</response>
+        [AllowCallers(Callers.AnyStaff)]
         [ProducesResponseType(typeof(ApplicationSearchPagedResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -136,6 +140,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// <response code="400">Invalid Query Parameter.</response>
         /// <response code="404">No records found for the specified query</response>
         /// <response code="500">Something went wrong</response>
+        [AllowCallers(Callers.AnyStaff)]
         [ProducesResponseType(typeof(ApplicationSearchPagedResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -156,6 +161,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// <response code="400">Invalid id value supplied</response>
         /// <response code="404">No record found for the specified ID</response>
         /// <response code="500">Something went wrong</response>
+        [AllowCallers(Callers.AnyStaff | Callers.Resident)]
         [ProducesResponseType(typeof(ApplicationResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -177,6 +183,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// <response code="400">Invalid id value supplied</response>
         /// <response code="404">No record found for the specified ID</response>
         /// <response code="500">Something went wrong</response>
+        [AllowCallers(Callers.AnyStaff)]
         [ProducesResponseType(typeof(ApplicationResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -198,6 +205,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// <response code="403">Staff authorization required</response>
         /// <response code="409">Application already exists for this email</response>
         /// <response code="500">Internal server error</response>
+        [AllowCallers(Callers.StaffWrite)]
         [ProducesResponseType(typeof(ApplicationResponse), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -211,10 +219,6 @@ namespace HousingRegisterApi.V1.Controllers
                 var newApplication = _createNewApplicationUseCase.Execute(applicationRequest);
                 return Created(new Uri($"api/v1/applications/{newApplication.Id}", UriKind.Relative), newApplication);
             }
-            catch (UnauthorizedStaffException ex)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
-            }
             catch (DuplicateApplicationEmailException ex)
             {
                 return Conflict(new { message = ex.Message, applicationIds = ex.ApplicationIds });
@@ -226,10 +230,13 @@ namespace HousingRegisterApi.V1.Controllers
         /// </summary>
         /// <response code="200">Success</response>
         /// <response code="400">Invalid fields in the post parameter.</response>
+        /// <response code="403">Staff authorization or the resident's token for this application required</response>
         /// <response code="404">No record found for the specified ID</response>
         /// <response code="500">Internal server error</response>
+        [AllowCallers(Callers.StaffWrite | Callers.Resident)]
         [ProducesResponseType(typeof(ApplicationResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [HttpPatch]
@@ -248,6 +255,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// <response code="201">Returns the application created with its ID</response>
         /// <response code="400">Invalid fields in the post parameter.</response>
         /// <response code="500">Internal server error</response>
+        [AllowCallers(Callers.StaffWrite)]
         [ProducesResponseType(typeof(ApplicationResponse), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -265,6 +273,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// <response code="200">Success</response>
         /// <response code="404">No record found for the specified ID</response>
         /// <response code="500">Internal server error</response>
+        [AllowCallers(Callers.StaffWrite | Callers.Resident)]
         [ProducesResponseType(typeof(ApplicationResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -283,6 +292,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// </summary>
         /// <param name="id"></param>
         /// <returns></returns>
+        [AllowCallers(Callers.AnyStaff | Callers.Resident)]
         [ProducesResponseType(typeof(ApplicationResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -301,6 +311,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// Recalculate bedrooms
         /// </summary>
         /// <returns></returns>
+        [AllowCallers(Callers.StaffWrite)]
         [ProducesResponseType(typeof(ApplicationResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -316,28 +327,43 @@ namespace HousingRegisterApi.V1.Controllers
         /// Create evidence requests for an application
         /// </summary>
         /// <response code="200">Success</response>
+        /// <response code="403">Resident authorization for this application required</response>
         /// <response code="404">No record found for the specified ID</response>
+        /// <response code="409">The application has not been submitted</response>
         /// <response code="500">Internal server error</response>
+        [AllowCallers(Callers.Resident)]
         [ProducesResponseType(typeof(ApplicationResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [HttpPost]
         [Route("{id}/evidence")]
         public async Task<IActionResult> CreateEvidenceRequestAsync([FromRoute][Required] Guid id, [FromBody] CreateEvidenceRequestBase request)
         {
-            var result = await _createEvidenceRequestUseCase.ExecuteAsync(id, request).ConfigureAwait(false);
-            if (result == null) return NotFound(id);
+            try
+            {
+                var result = await _createEvidenceRequestUseCase.ExecuteAsync(id, request).ConfigureAwait(false);
+                if (result == null) return NotFound(id);
 
-            return Ok(result);
+                return Ok(result);
+            }
+            catch (EvidenceRequestNotAllowedException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
         }
 
         /// <summary>
         /// Adds note to an applications activity history
         /// </summary>
         /// <response code="200">Success</response>
+        /// <response code="403">Staff authorization required</response>
         /// <response code="404">No record found for the specified ID</response>
         /// <response code="500">Internal server error</response>
+        [AllowCallers(Callers.StaffWrite)]
         [ProducesResponseType(typeof(ApplicationResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [HttpPost]
@@ -355,6 +381,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// </summary>
         /// <response code="200">Success</response>
         /// <response code="500">Internal server error</response>
+        [AllowCallers(Callers.AnyStaff)]
         [ProducesResponseType(typeof(ApplicationSearchPagedResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [HttpPost]
@@ -371,6 +398,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// </summary>
         /// <response code="200">Success</response>
         /// <response code="500">Internal server error</response>
+        [AllowCallers(Callers.AnyStaff)]
         [ProducesResponseType(typeof(Dictionary<string, long>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [HttpGet]

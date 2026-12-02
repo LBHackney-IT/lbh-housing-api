@@ -1,5 +1,6 @@
 using HousingRegisterApi.V1.Boundary.Request;
 using HousingRegisterApi.V1.UseCase.Interfaces;
+using HousingRegisterApi.V1.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
@@ -46,6 +47,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// <response code="200">Success</response>
         /// <response code="404">No file found for the specified filename</response>
         /// <response code="500">Internal server error</response>
+        [AllowCallers(Callers.StaffWrite)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -64,6 +66,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// </summary>
         /// <response code="200">Success</response>
         /// <response code="500">Internal server error</response>
+        [AllowCallers(Callers.StaffWrite)]
         [ProducesResponseType(typeof(IList<string>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [HttpGet]
@@ -80,6 +83,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// <response code="200">Success</response>
         /// <response code="404">No file found for the specified filename</response>
         /// <response code="500">Internal server error</response>
+        [AllowCallers(Callers.StaffWrite)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -99,6 +103,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// <response code="200">Success</response>
         /// <response code="404">Unable to generate export file</response>
         /// <response code="500">Internal server error</response>
+        [AllowCallers(Callers.StaffWrite)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -118,6 +123,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// <response code="200">Success</response>
         /// <response code="404">Unable to generate export file</response>
         /// <response code="500">Internal server error</response>
+        [AllowCallers(Callers.StaffWrite)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -137,6 +143,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// <response code="200">Success</response>
         /// <response code="404">Unable to generate export file</response>
         /// <response code="500">Internal server error</response>
+        [AllowCallers(Callers.StaffWrite)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -156,6 +163,7 @@ namespace HousingRegisterApi.V1.Controllers
         /// <response code="200">Success</response>
         /// <response code="404">Unable to approve export file or file doesnt not exist</response>
         /// <response code="500">Internal server error</response>
+        [AllowCallers(Callers.StaffWrite)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]

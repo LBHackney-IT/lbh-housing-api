@@ -1,4 +1,5 @@
 using HousingRegisterApi.V1.Boundary.Response.Exceptions;
+using HousingRegisterApi.V1.Infrastructure;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -21,6 +22,7 @@ namespace HousingRegisterApi.V1.Controllers
             _contextAccessor = contextAccessor;
         }
 
+        [PublicRoute]
         [Route("handle")]
         public object HandlerException()
         {

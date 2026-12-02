@@ -1,12 +1,13 @@
+using HousingRegisterApi.V1.Boundary.Request;
+using HousingRegisterApi.V1.Boundary.Response;
+using HousingRegisterApi.V1.Boundary.Response.Exceptions;
+using HousingRegisterApi.V1.Domain;
+using HousingRegisterApi.V1.Gateways;
+using HousingRegisterApi.V1.UseCase.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using HousingRegisterApi.V1.Boundary.Request;
-using HousingRegisterApi.V1.Boundary.Response;
-using HousingRegisterApi.V1.Domain;
-using HousingRegisterApi.V1.Gateways;
-using HousingRegisterApi.V1.UseCase.Interfaces;
 
 namespace HousingRegisterApi.V1.UseCase
 {
@@ -15,7 +16,9 @@ namespace HousingRegisterApi.V1.UseCase
         private readonly IApplicationApiGateway _gateway;
         private readonly IEvidenceApiGateway _evidenceApiGateway;
 
-        public CreateEvidenceRequestUseCase(IApplicationApiGateway gateway, IEvidenceApiGateway evidenceApiGateway)
+        public CreateEvidenceRequestUseCase(
+            IApplicationApiGateway gateway,
+            IEvidenceApiGateway evidenceApiGateway)
         {
             _gateway = gateway;
             _evidenceApiGateway = evidenceApiGateway;
@@ -27,6 +30,14 @@ namespace HousingRegisterApi.V1.UseCase
             if (application == null || !request.DocumentTypes.Any())
             {
                 return null;
+            }
+
+            // Residents request evidence as they submit. Before that the application is still
+            // being completed, and afterwards (cancelled, disqualified, assessed) the resident
+            // must not be emailed a request for documents.
+            if (application.Status != ApplicationStatus.Submitted)
+            {
+                throw new EvidenceRequestNotAllowedException(application.Status);
             }
 
             var response = new List<EvidenceRequestResponse>();
